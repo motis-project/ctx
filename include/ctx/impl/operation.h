@@ -36,6 +36,7 @@ operation<Data>::operation(Data data, std::function<void()> fn,
 #endif
       id_(std::move(id)),
       data_(data),
+      cancel_conditions_(inherit_cancel_conditions()),
       sched_(sched),
       fn_(std::move(fn)),
       running_(false),
@@ -112,9 +113,11 @@ void operation<Data>::resume() {
 
   on_transition(transition::ACTIVATE);
   this_op = this;
+  this_cancel_conditions = &cancel_conditions_;
   enter_op_start_switch();
   auto const t = jump_fcontext(op_ctx_, this);
   exit_op_finish_switch();
+  this_cancel_conditions = nullptr;
 
   op_ctx_ = t.fctx;
   auto const finished = t.data == nullptr;

@@ -8,6 +8,7 @@
 #include "boost/context/detail/fcontext.hpp"
 
 #include "ctx/access_t.h"
+#include "ctx/cancel.h"
 #include "ctx/op_id.h"
 #include "ctx/res_id_t.h"
 #include "ctx/stack_manager.h"
@@ -27,8 +28,8 @@ namespace ctx {
 
 using boost::context::detail::fcontext_t;
 using fcontext_transfer_t = boost::context::detail::transfer_t;
-using boost::context::detail::make_fcontext;
 using boost::context::detail::jump_fcontext;
+using boost::context::detail::make_fcontext;
 
 template <typename Data>
 struct scheduler;
@@ -60,6 +61,7 @@ struct operation : public std::enable_shared_from_this<operation<Data>> {
 
   op_id id_;
   Data data_;
+  cancel_conditions cancel_conditions_;
 
   stack_handle stack_;
   fcontext_t op_ctx_;
