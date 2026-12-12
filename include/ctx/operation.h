@@ -8,6 +8,7 @@
 #include "boost/context/detail/fcontext.hpp"
 
 #include "ctx/access_t.h"
+#include "ctx/cancel.h"
 #include "ctx/op_id.h"
 #include "ctx/res_id_t.h"
 #include "ctx/stack_manager.h"
@@ -60,6 +61,7 @@ struct operation : public std::enable_shared_from_this<operation<Data>> {
 
   op_id id_;
   Data data_;
+  cancel_token cancel_token_;
 
   stack_handle stack_;
   fcontext_t op_ctx_;
