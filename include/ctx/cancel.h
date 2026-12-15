@@ -1,8 +1,7 @@
 #pragma once
 
-#include <atomic>
 #include <chrono>
-#include <memory>
+#include <functional>
 #include <stdexcept>
 
 #include "ctx/thread_local.h"
@@ -14,14 +13,14 @@ struct cancelled_exception : public std::runtime_error {
 };
 
 struct cancel_token {
-  std::shared_ptr<std::atomic_bool const> cancelled_;
+  std::function<bool()> is_cancelled_;
   std::chrono::steady_clock::time_point deadline_{
       std::chrono::steady_clock::time_point::max()};
 };
 
 extern CTX_ATTRIBUTE_TLS cancel_token* this_cancel_token;
 
-void set_cancel_flag(std::shared_ptr<std::atomic_bool const>);
+void set_cancel_check(std::function<bool()>);
 
 void set_timeout(std::chrono::steady_clock::duration);
 

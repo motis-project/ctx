@@ -8,9 +8,9 @@ namespace ctx {
 CTX_ATTRIBUTE_TLS void* this_op = nullptr;
 CTX_ATTRIBUTE_TLS cancel_token* this_cancel_token = nullptr;
 
-void set_cancel_flag(std::shared_ptr<std::atomic_bool const> flag) {
+void set_cancel_check(std::function<bool()> is_cancelled) {
   if (this_cancel_token != nullptr) {
-    this_cancel_token->cancelled_ = std::move(flag);
+    this_cancel_token->is_cancelled_ = std::move(is_cancelled);
   }
 }
 
@@ -26,8 +26,7 @@ void throw_if_cancelled() {
   if (this_cancel_token == nullptr) {
     return;
   }
-  if (this_cancel_token->cancelled_ != nullptr &&
-      this_cancel_token->cancelled_->load()) {
+  if (this_cancel_token->is_cancelled_ && this_cancel_token->is_cancelled_()) {
     throw cancelled_exception{"cancelled"};
   }
   if (std::chrono::steady_clock::now() >= this_cancel_token->deadline_) {
