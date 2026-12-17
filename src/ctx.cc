@@ -6,30 +6,36 @@
 namespace ctx {
 
 CTX_ATTRIBUTE_TLS void* this_op = nullptr;
-CTX_ATTRIBUTE_TLS cancel_token* this_cancel_token = nullptr;
+CTX_ATTRIBUTE_TLS cancel_conditions* this_cancel_conditions = nullptr;
 
-void set_cancel_check(std::function<bool()> is_cancelled) {
-  if (this_cancel_token != nullptr) {
-    this_cancel_token->is_cancelled_ = std::move(is_cancelled);
+cancel_conditions inherit_cancel_conditions() {
+  return this_cancel_conditions == nullptr ? cancel_conditions{}
+                                           : *this_cancel_conditions;
+}
+
+void cancel_when(std::function<bool()> should_cancel) {
+  if (this_cancel_conditions != nullptr) {
+    this_cancel_conditions->should_cancel_ = std::move(should_cancel);
   }
 }
 
 void set_timeout(std::chrono::steady_clock::duration const timeout) {
-  if (this_cancel_token != nullptr) {
-    this_cancel_token->deadline_ =
-        std::min(this_cancel_token->deadline_,
+  if (this_cancel_conditions != nullptr) {
+    this_cancel_conditions->deadline_ =
+        std::min(this_cancel_conditions->deadline_,
                  std::chrono::steady_clock::now() + timeout);
   }
 }
 
 void throw_if_cancelled() {
-  if (this_cancel_token == nullptr) {
+  if (this_cancel_conditions == nullptr) {
     return;
   }
-  if (this_cancel_token->is_cancelled_ && this_cancel_token->is_cancelled_()) {
+  if (this_cancel_conditions->should_cancel_ &&
+      this_cancel_conditions->should_cancel_()) {
     throw cancelled_exception{"cancelled"};
   }
-  if (std::chrono::steady_clock::now() >= this_cancel_token->deadline_) {
+  if (std::chrono::steady_clock::now() >= this_cancel_conditions->deadline_) {
     throw cancelled_exception{"timeout"};
   }
 }

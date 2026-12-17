@@ -28,8 +28,8 @@ namespace ctx {
 
 using boost::context::detail::fcontext_t;
 using fcontext_transfer_t = boost::context::detail::transfer_t;
-using boost::context::detail::make_fcontext;
 using boost::context::detail::jump_fcontext;
+using boost::context::detail::make_fcontext;
 
 template <typename Data>
 struct scheduler;
@@ -61,7 +61,7 @@ struct operation : public std::enable_shared_from_this<operation<Data>> {
 
   op_id id_;
   Data data_;
-  cancel_token cancel_token_;
+  cancel_conditions cancel_conditions_;
 
   stack_handle stack_;
   fcontext_t op_ctx_;
