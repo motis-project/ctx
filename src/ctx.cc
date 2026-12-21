@@ -27,6 +27,14 @@ void set_timeout(std::chrono::steady_clock::duration const timeout) {
   }
 }
 
+void reset_timeout_from_start(
+    std::chrono::steady_clock::duration const timeout) {
+  if (this_cancel_conditions != nullptr) {
+    this_cancel_conditions->deadline_ =
+        this_cancel_conditions->start_ + timeout;
+  }
+}
+
 void throw_if_cancelled() {
   if (this_cancel_conditions == nullptr) {
     return;
