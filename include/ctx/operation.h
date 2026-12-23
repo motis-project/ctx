@@ -43,7 +43,7 @@ struct operation : public std::enable_shared_from_this<operation<Data>> {
 
   void enter_op_start_switch();
   void enter_op_finish_switch();
-  void exit_op_start_switch();
+  void exit_op_start_switch(bool finished);
   void exit_op_finish_switch();
 
   void on_transition(transition t, op_id const& id = op_id());
@@ -55,6 +55,7 @@ struct operation : public std::enable_shared_from_this<operation<Data>> {
 
 #ifdef CTX_ENABLE_ASAN
   void* fake_stack_;
+  void* main_fake_stack_;
   void const* bottom_old_;
   size_t size_old_;
 #endif

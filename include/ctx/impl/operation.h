@@ -31,6 +31,7 @@ operation<Data>::operation(Data data, std::function<void()> fn,
     :
 #ifdef CTX_ENABLE_ASAN
       fake_stack_(nullptr),
+      main_fake_stack_(nullptr),
       bottom_old_(nullptr),
       size_old_(0),
 #endif
@@ -52,7 +53,7 @@ operation<Data>::~operation() {
 #ifdef CTX_ENABLE_ASAN
 template <typename Data>
 void operation<Data>::enter_op_start_switch() {
-  __sanitizer_start_switch_fiber(&fake_stack_, stack_.get_allocated_mem(),
+  __sanitizer_start_switch_fiber(&main_fake_stack_, stack_.get_allocated_mem(),
                                  kStackSize);
 }
 
@@ -64,13 +65,14 @@ void operation<Data>::enter_op_finish_switch() {
 }
 
 template <typename Data>
-void operation<Data>::exit_op_start_switch() {
-  __sanitizer_start_switch_fiber(&fake_stack_, bottom_old_, size_old_);
+void operation<Data>::exit_op_start_switch(bool const finished) {
+  __sanitizer_start_switch_fiber(finished ? nullptr : &fake_stack_, bottom_old_,
+                                 size_old_);
 }
 
 template <typename Data>
 void operation<Data>::exit_op_finish_switch() {
-  __sanitizer_finish_switch_fiber(fake_stack_, nullptr, nullptr);
+  __sanitizer_finish_switch_fiber(main_fake_stack_, nullptr, nullptr);
 }
 #else
 template <typename Data>
@@ -80,7 +82,7 @@ template <typename Data>
 void operation<Data>::enter_op_finish_switch() {}
 
 template <typename Data>
-void operation<Data>::exit_op_start_switch() {}
+void operation<Data>::exit_op_start_switch(bool) {}
 
 template <typename Data>
 void operation<Data>::exit_op_finish_switch() {}
@@ -138,7 +140,7 @@ void operation<Data>::suspend(bool finished) {
   on_transition(finished ? transition::FIN : transition::DEACTIVATE);
   std::shared_ptr<operation<Data>> self =
       finished ? nullptr : this->shared_from_this();
-  exit_op_start_switch();
+  exit_op_start_switch(finished);
   auto const t =
       jump_fcontext(main_ctx_, finished ? nullptr : reinterpret_cast<void*>(1));
   enter_op_finish_switch();
